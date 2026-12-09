@@ -14,7 +14,8 @@
 npm install
 ```
 
-依赖固定版本：next 14.2.35、react / react-dom 18.3.1、tdesign-react 1.19.0；开发依赖 @playwright/test 1.65.2、typescript 5.9.3、vitest 2.1.9、@vitejs/plugin-react 4.7.0。
+在干净环境（克隆仓库后，无 `node_modules`、无 `package-lock.json`）直接执行 `npm install` 一条命令即可装成功，无需 `--legacy-peer-deps` 等任何额外参数。运行环境要求：Node.js 18.18+（实测 Node 26.13.1）、npm 9+（实测 npm 11.20.0）。仓库内已提交 `package-lock.json`，锁定全部依赖版本，保证复现一致。
+依赖固定版本：next 14.2.35、react / react-dom 18.3.1、tdesign-react 1.19.0；开发依赖 @playwright/test 1.65.2、typescript 5.9.3、vitest 2.1.9、@vitejs/plugin-react 4.7.0、**vite 5.4.11**（显式钉版，避免 npm 解析到不兼容的 vite 7 导致 `@types/node` 冲突）。
 
 ## 运行
 
@@ -92,6 +93,7 @@ npm run check:routes
 
 | 命令 | 结果 | 退出码 | 日志 |
 | --- | --- | --- | --- |
+| `npm install`（干净环境，删除 node_modules 与 lock 后） | 140 个包安装成功，生成 package-lock.json | 0 | `docs/checks/npm-install.log` |
 | `npm run typecheck` | 无类型错误 | 0 | `docs/checks/typecheck.log` |
 | `npm run test:unit` | 2 个文件、25 个用例全部通过 | 0 | `docs/checks/vitest.log` |
 | `npm run build` | 编译成功；`/spaces` 静态生成、`/spaces/[slug]` 为 10 页 SSG、`/visit` 静态 | 0 | `docs/checks/build.log` |
