@@ -43,6 +43,14 @@ describe('sanitizeRichText（富文本白名单净化）', () => {
     expect(sanitizeRichText('<a href="vbscript:x">v</a>')).toBe('<a>v</a>');
   });
 
+  it('嵌套在非白名单容器内的危险标签整枚丢弃', () => {
+    // div 不在白名单，标签本身丢弃；其内部的 img 同样整枚丢弃，只保留文本。
+    const out = sanitizeRichText('<div><img src=x onerror=alert(1)></div>');
+    expect(out.toLowerCase()).not.toContain('onerror');
+    expect(out).not.toContain('<img');
+    expect(out).toBe('');
+  });
+
   it('未闭合的危险块退化为全转义纯文本', () => {
     const out = sanitizeRichText('<script>alert(1)');
     expect(out).toBe('&lt;script&gt;alert(1)');

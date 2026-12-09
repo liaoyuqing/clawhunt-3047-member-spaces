@@ -109,6 +109,7 @@ checks.push(
   ['净化：style 属性丢弃', () => assert.equal(sanitizeRichText('<p style="color:red">t</p>'), '<p>t</p>')],
   ['净化：https 与站内相对路径保留', () => { assert.equal(sanitizeRichText('<a href="https://example.com">ok</a>'), '<a href="https://example.com">ok</a>'); assert.equal(sanitizeRichText('<a href="/spaces">in</a>'), '<a href="/spaces">in</a>'); }],
   ['净化：正常富文本原样保留', () => assert.equal(sanitizeRichText('<p><strong>a</strong></p>'), '<p><strong>a</strong></p>')],
+  ['净化：嵌套容器内的危险标签整枚丢弃', () => { const out = sanitizeRichText('<div><img src=x onerror=alert(1)></div>'); assert.ok(!out.toLowerCase().includes('onerror')); assert.ok(!out.includes('<img')); assert.equal(out, ''); }],
 );
 
 let failed = 0;

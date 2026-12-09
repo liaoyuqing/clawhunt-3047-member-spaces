@@ -25,7 +25,7 @@ npm run build    # 生产构建
 npm run start    # 运行生产构建，监听本机端口 3100
 ```
 
-列表页首屏静态生成，筛选交互在客户端发起请求；详情页按 slug 静态生成，并设置增量再验证窗口。
+列表页首屏静态生成（首屏快照直接复用、不再请求接口），筛选与预约交互在客户端完成；详情页按 slug 静态生成，并设置增量再验证窗口。
 
 ## Mock 数据与接口对接点
 
@@ -49,13 +49,19 @@ npm run start    # 运行生产构建，监听本机端口 3100
 npm run test:unit
 ```
 
-预期输出：全部用例通过，退出码为 0。覆盖范围：
+预期输出：`Test Files 3 passed (3)`、`Tests 36 passed (36)`，退出码为 0。覆盖范围：
 
-- 筛选参数序列化与反序列化（`types` 多选、`capacity` 档位、非法值回退、未知类型忽略）
-- URL 查询参数同步与往返幂等
-- 设施图标取最近 3 个与超出数量
-- 空状态判定（无匹配结果）
-- mock 接口查询串构造
+- `tests/query.test.ts`（13 条）：筛选参数序列化与反序列化（`types` 多选、`capacity` 档位、非法值回退、未知类型忽略）、URL 查询参数往返幂等
+- `tests/spaces.test.ts`（14 条）：容量档位区间相交语义、跨档空间可见性、设施图标取最近 3 个、空状态判定、mock 查询串构造
+- `tests/sanitize.test.ts`（9 条）：富文本白名单净化，含 script 整段移除、`img onerror` 不出现、`javascript:` href 丢弃、style 丢弃、https 与站内路径保留、未闭合危险块退化为全转义、嵌套 `<div><img src=x onerror=alert(1)></div>` 整枚丢弃且输出为空串
+
+### 离线自检（不依赖 node_modules）
+
+```bash
+node scripts/offline-filter-check.mjs
+```
+
+预期输出：逐条 `PASS`，末行 `断言汇总：22/22 通过`，退出码为 0。该脚本纯 Node 实现、无第三方依赖、不联网，用 22 条断言覆盖筛选语义（15 条）与富文本净化（7 条）。
 
 ### 类型检查
 
@@ -71,7 +77,7 @@ npm run typecheck
 npm run test:e2e
 ```
 
-预期输出：全部用例通过，退出码为 0。Web 服务由测试自动执行构建并启动，浏览器端验证以下场景：
+预期输出：`9 passed`，退出码为 0。Web 服务由测试自动执行构建并启动，浏览器端验证以下场景：
 
 - AC1：设置筛选后刷新页面，URL 查询参数与卡片集合保持一致
 - AC2：详情页点击「预约参观」，`/visit` 页面空间选择器已预选对应空间
@@ -95,9 +101,11 @@ npm run check:routes
 | --- | --- | --- | --- |
 | `npm install`（干净环境，删除 node_modules 与 lock 后） | 140 个包安装成功，生成 package-lock.json | 0 | `docs/checks/npm-install.log` |
 | `npm run typecheck` | 无类型错误 | 0 | `docs/checks/typecheck.log` |
-| `npm run test:unit` | 2 个文件、25 个用例全部通过 | 0 | `docs/checks/vitest.log` |
+| `npm run test:unit` | 3 个文件、36 个用例全部通过 | 0 | `docs/checks/vitest.log` |
+| `node scripts/offline-filter-check.mjs` | 22/22 断言通过 | 0 | `docs/checks/offline-check.log` |
+| `npx eslint .` | 0 errors、3 warnings | 0 | `docs/checks/eslint.log` |
 | `npm run build` | 编译成功；`/spaces` 静态生成、`/spaces/[slug]` 为 10 页 SSG、`/visit` 静态 | 0 | `docs/checks/build.log` |
-| `npm run test:e2e` | 8 个用例全部通过（1.2 分钟） | 0 | `docs/checks/e2e-raw.log` |
+| `npm run test:e2e` | 9 个用例全部通过（1.7 分钟） | 0 | `docs/checks/e2e-raw.log` |
 | `npm run check:routes` | 12/12 路由通过（11 页 200 + 1 页 404） | 0 | `docs/checks/routes.log` |
 
 ## 界面截图（docs/screenshots/）
@@ -116,6 +124,8 @@ npm run check:routes
 
 ```text
 docs/checks/typecheck.log    类型检查原始输出
+docs/checks/eslint.log       静态检查原始输出
+docs/checks/offline-check.log 离线自检 22 条断言原始输出
 docs/checks/vitest.log       单元测试原始输出
 docs/checks/build.log        生产构建原始输出（含路由表）
 docs/checks/e2e-raw.log      端到端测试原始输出
