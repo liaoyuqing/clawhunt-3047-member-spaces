@@ -1,0 +1,163 @@
+// offline-core.mjs —— 交付代码的纯 JS 等价实现，供离线自检与 parity 测试共用。
+// 与 lib/query.ts（parseFilters）、lib/spaces.ts（capacityBuckets/matchesFilters/filterSpaces）、
+// lib/sanitize.ts（sanitizeRichText）逐行对应；由 tests/parity.test.ts 强制同源比对。
+// 仅去掉 TS 类型标注，逻辑分支与常量一字未改；零依赖、不联网。
+
+export const SPACE_TYPES = ['meeting', 'event', 'lounge', 'studio'];
+export const CAPACITY_VALUES = ['1-10', '11-30', '31-100', '100+'];
+
+const asSearchParams = (input) =>
+  input instanceof URLSearchParams ? input : new URLSearchParams(input);
+
+export function parseFilters(input) {
+  const params = asSearchParams(input);
+  const filters = { types: [], capacity: undefined };
+
+  const knownTypes = new Set(SPACE_TYPES);
+  const rawTypes = params.get('types');
+  if (rawTypes) {
+    for (const code of rawTypes.split(',')) {
+      const trimmed = code.trim();
+      if (!trimmed) continue;
+      if (!knownTypes.has(trimmed)) {
+        console.warn('[spaces] 忽略未知的空间类型：', trimmed);
+        continue;
+      }
+      if (!filters.types.includes(trimmed)) {
+        filters.types.push(trimmed);
+      }
+    }
+  }
+
+  const rawCapacity = params.get('capacity');
+  if (rawCapacity && CAPACITY_VALUES.includes(rawCapacity)) {
+    filters.capacity = rawCapacity;
+  } else if (rawCapacity) {
+    console.warn('[spaces] 忽略非法的 capacity 筛选值：', rawCapacity);
+  }
+
+  return filters;
+}
+
+export const CAPACITY_RANGES = [
+  { value: '1-10', lo: 1, hi: 10 },
+  { value: '11-30', lo: 11, hi: 30 },
+  { value: '31-100', lo: 31, hi: 100 },
+  { value: '100+', lo: 101, hi: Number.POSITIVE_INFINITY },
+];
+
+export function capacityBuckets(min, max) {
+  return CAPACITY_RANGES.filter((range) => min <= range.hi && max >= range.lo).map(
+    (range) => range.value,
+  );
+}
+
+export function matchesFilters(space, filters) {
+  if (filters.types.length > 0 && !filters.types.includes(space.type)) {
+    return false;
+  }
+  if (filters.capacity) {
+    return capacityBuckets(space.capacity_min, space.capacity_max).includes(filters.capacity);
+  }
+  return true;
+}
+
+export function filterSpaces(spaces, filters) {
+  return spaces.filter((s) => matchesFilters(s, filters));
+}
+
+const ALLOWED_TAGS = new Set(['p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'h3', 'h4']);
+const DANGEROUS_BLOCKS = ['script', 'style', 'iframe', 'object', 'embed', 'svg'];
+const VOID_TAGS = new Set(['br']);
+
+const escapeText = (value) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const escapeAttr = (value) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const isSafeHref = (href) => {
+  const value = href.trim();
+  if (!value) return false;
+  if (value.startsWith('//')) return false;
+  if (value.startsWith('/')) return true;
+  const schemeMatch = value.match(/^([a-z][a-z0-9+.-]*):/i);
+  if (!schemeMatch) return false;
+  const scheme = schemeMatch[1].toLowerCase();
+  return scheme === 'http' || scheme === 'https';
+};
+
+const parseAttributes = (raw) => {
+  const attrs = [];
+  const pattern = /([a-zA-Z][a-zA-Z0-9:_-]*)\s*(?:=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s"\x27>]+)))?/g;
+  let match;
+  while ((match = pattern.exec(raw)) !== null) {
+    const name = match[1].toLowerCase();
+    const value = match[2] ?? match[3] ?? match[4] ?? '';
+    attrs.push({ name, value });
+  }
+  return attrs;
+};
+
+export function sanitizeRichText(html) {
+  if (typeof html !== 'string' || !html) return '';
+  const unclosed = DANGEROUS_BLOCKS.find((tag) => {
+    const open = new RegExp(`<${tag}\\b`, 'i');
+    const close = new RegExp(`</${tag}\\s*>`, 'i');
+    return open.test(html) && !close.test(html);
+  });
+  if (unclosed) return escapeText(html);
+
+  let source = html;
+  for (const tag of DANGEROUS_BLOCKS) {
+    const block = new RegExp(`<${tag}\\b[\\s\\S]*?</${tag}\\s*>`, 'gi');
+    source = source.replace(block, '');
+    const selfClose = new RegExp(`<${tag}\\b[^>]*/?>`, 'gi');
+    source = source.replace(selfClose, '');
+  }
+
+  const output = [];
+  const tokenPattern = /<\/?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = tokenPattern.exec(source)) !== null) {
+    const text = source.slice(lastIndex, match.index);
+    if (text) output.push(escapeText(text));
+    lastIndex = tokenPattern.lastIndex;
+
+    const closing = match[0].startsWith('</');
+    const tag = match[1].toLowerCase();
+    const attrRaw = match[2].startsWith('/') ? '' : match[2];
+
+    if (!ALLOWED_TAGS.has(tag)) {
+      continue;
+    }
+
+    if (VOID_TAGS.has(tag)) {
+      output.push(`<${tag}>`);
+      continue;
+    }
+
+    if (closing) {
+      output.push(`</${tag}>`);
+      continue;
+    }
+
+    if (tag === 'a') {
+      const hrefAttr = parseAttributes(attrRaw).find((a) => a.name === 'href');
+      if (hrefAttr && isSafeHref(hrefAttr.value)) {
+        output.push(`<a href="${escapeAttr(hrefAttr.value.trim())}">`);
+      } else {
+        output.push('<a>');
+      }
+      continue;
+    }
+
+    output.push(`<${tag}>`);
+  }
+
+  const tail = source.slice(lastIndex);
+  if (tail) output.push(escapeText(tail));
+
+  return output.join('');
+}
