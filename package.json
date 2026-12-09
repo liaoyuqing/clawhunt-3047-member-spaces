@@ -1,0 +1,30 @@
+{
+  "name": "clawhunt-3047-member-spaces",
+  "version": "1.0.0",
+  "private": true,
+  "description": "会员空间平台 /spaces 列表页与 /spaces/[slug] 详情页（筛选与预约跳转）",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "check:routes": "node scripts/check-routes.mjs"
+  },
+  "dependencies": {
+    "next": "14.2.35",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tdesign-react": "1.19.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "@vitejs/plugin-react": "4.7.0",
+    "typescript": "5.9.3",
+    "vitest": "2.1.9"
+  }
+}

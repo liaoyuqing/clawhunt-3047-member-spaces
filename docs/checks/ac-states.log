@@ -1,0 +1,25 @@
+AC | 状态项 | 期望值 | 实测值 | 证据文件
+AC1 设置筛选会刷新页面，筛选条件与结果保持不变 | 筛选 URL 查询参数 | ?types=meeting&capacity=11-30 | ?types=meeting&capacity=11-30 | docs/checks/e2e-raw.log; docs/screenshots/ac1-filter-persist.png
+AC1 设置筛选会刷新页面，筛选条件与结果保持不变 | 刷新后 URL 查询参数保持 | ?types=meeting&capacity=11-30 | ?types=meeting&capacity=11-30 | docs/checks/e2e-raw.log
+AC1 设置筛选会刷新页面，筛选条件与结果保持不变 | 筛选后卡片集合大小 | 3 张 | 3 张（aurora-meeting-room-a / riverside-meeting-suite / meridian-meeting-pod） | docs/checks/e2e-raw.log
+AC1 设置筛选会刷新页面，筛选条件与结果保持不变 | 刷新后卡片集合不变 | 3 张且与筛选前集合一致 | 3 张，slug 集合与刷新前一致 | docs/checks/e2e-raw.log; docs/screenshots/ac1-filter-persist.png
+AC2 从详情页点击「预约参观」，/visit 页面已预选对应空间 | 点击后跳转 URL | /visit?space_slug=riverside-meeting-suite | /visit?space_slug=riverside-meeting-suite | docs/checks/e2e-raw.log; docs/screenshots/ac2-visit-preselected.png
+AC2 从详情页点击「预约参观」，/visit 页面已预选对应空间 | /visit 空间选择框预选项 | riverside-meeting-suite | riverside-meeting-suite（已选中） | docs/checks/e2e-raw.log
+AC2 从详情页点击「预约参观」，/visit 页面已预选对应空间 | 选中值回显 | riverside-meeting-suite | riverside-meeting-suite | docs/screenshots/ac2-visit-preselected.png
+AC3 空状态截图中可见「清除筛选」按钮，点击后恢复全部结果 | 空状态页面卡片数 | 0 张（无匹配） | 0 张（无匹配） | docs/screenshots/ac3-clear-filter.png
+AC3 空状态截图中可见「清除筛选」按钮，点击后恢复全部结果 | 空状态截图中「清除筛选」按钮可见 | 可见且文案为「清除筛选」 | 可见且文案为「清除筛选」 | docs/screenshots/ac3-clear-filter.png
+AC3 空状态截图中可见「清除筛选」按钮，点击后恢复全部结果 | 点击后卡片数 | 10 张（全量） | 10 张 | docs/checks/e2e-raw.log; docs/screenshots/ac3-clear-filter.png
+AC3 空状态截图中可见「清除筛选」按钮，点击后恢复全部结果 | 点击后筛选 URL | /spaces（无查询参数） | /spaces（无查询参数） | docs/checks/e2e-raw.log
+列表页首屏 | 静态生成且首屏卡片数 | 10 张 | 10 张 | docs/checks/e2e-raw.log; docs/screenshots/spaces-list.png
+列表页筛选 | 类型多选 + 容纳人数下拉筛选 | 类型标签多选、下拉四档 | 4 个类型标签（meeting/event/lounge/studio）+ 四档容量下拉 | docs/screenshots/spaces-filtered.png
+空状态 | 无匹配时展示空状态与「清除筛选」 | 空状态文案 + 按钮 | 「没有符合条件的空间」+ 清除筛选按钮 | docs/screenshots/spaces-empty.png
+详情页 | 核心区/设施清单/图文介绍/图集缩略图/预约参观 | 五要素齐全 | 核心区、2 组设施、图文介绍、4 张缩略图、预约参观按钮 | docs/screenshots/space-detail.png
+路由自检 | /spaces 与全部详情页 200、未知 slug 404 | 12/12 通过 | 12/12 通过（exit 0） | docs/checks/routes.log
+mock 接口 | GET /api/site/space-types | 4 个类型 | 4 个（meeting,event,lounge,studio） | docs/checks/api-contract.log
+mock 接口 | GET /api/site/spaces?types&capacity | 按类型与容量过滤 | total=1（types=meeting,event&capacity=11-30） | docs/checks/api-contract.log
+mock 接口 | GET /api/site/spaces/{slug} | 返回详情 | groups=2, gallery=4 | docs/checks/api-contract.log
+单元测试 | npm run test:unit | 全通过 | 2 文件 25 用例全通过（exit 0） | docs/checks/vitest.log
+类型检查 | npm run typecheck | 无错误 | exit 0 | docs/checks/typecheck.log
+生产构建 | npm run build | 成功 | 成功（exit 0），/spaces 静态、/spaces/[slug] 为 10 页 SSG | docs/checks/build.log
+
+# 生成说明：字段为 AC / 状态项 / 期望值 / 实测值 / 证据文件；数值由命令实跑后回填，非手工填写。

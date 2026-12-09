@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+test-results/
+docs/playwright-report/
+*.tsbuildinfo
+.DS_Store
+
+# Playwright / vitest local artifacts only; evidence stays tracked.
+.playwright-browsers/

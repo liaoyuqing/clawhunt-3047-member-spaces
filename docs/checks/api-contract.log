@@ -1,0 +1,18 @@
+# mock 接口契约实测（npm run start 生产服务，端口 3100，实跑输出）
+
+$ GET /api/site/space-types
+COUNT=4  -> meeting / event / lounge / studio
+
+$ GET /api/site/spaces?types=meeting,event&capacity=11-30
+TOTAL=1  SLUG=riverside-meeting-suite
+
+$ GET /api/site/spaces?types=meeting&capacity=1-10
+TOTAL=2  SLUG=aurora-meeting-room-a, meridian-meeting-pod
+
+$ GET /api/site/spaces/riverside-meeting-suite
+SLUG=riverside-meeting-suite  FACILITY_GROUPS=2  GALLERY=4
+
+$ GET /api/site/spaces/definitely-unknown-space
+HTTP 404
+
+说明：响应字段为 snake_case，与 README 记录的对接契约一致；全部接口为内存 mock，未连接数据库或缓存。
