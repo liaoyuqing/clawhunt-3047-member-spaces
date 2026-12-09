@@ -51,6 +51,19 @@ describe('sanitizeRichText（富文本白名单净化）', () => {
     expect(out).toBe('');
   });
 
+  it('白名单标签与文本原样保留（不误删 p）', () => {
+    expect(sanitizeRichText('<p>hello</p>')).toBe('<p>hello</p>');
+  });
+
+  it('非白名单标签只丢标签，内部文本零丢失', () => {
+    expect(sanitizeRichText('<p>a<b>bold</b>c</p>')).toBe('<p>aboldc</p>');
+    expect(sanitizeRichText('<div>hello</div>')).toBe('hello');
+  });
+
+  it('含等号的未加引号属性正常解析，整枚丢弃', () => {
+    expect(sanitizeRichText('<img src=x=y onerror=alert(1)>')).toBe('');
+  });
+
   it('未闭合的危险块退化为全转义纯文本', () => {
     const out = sanitizeRichText('<script>alert(1)');
     expect(out).toBe('&lt;script&gt;alert(1)');

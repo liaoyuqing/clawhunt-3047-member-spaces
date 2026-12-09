@@ -49,11 +49,11 @@ npm run start    # 运行生产构建，监听本机端口 3100
 npm run test:unit
 ```
 
-预期输出：`Test Files 3 passed (3)`、`Tests 36 passed (36)`，退出码为 0。覆盖范围：
+预期输出：`Test Files 3 passed (3)`、`Tests 39 passed (39)`，退出码为 0。覆盖范围：
 
 - `tests/query.test.ts`（13 条）：筛选参数序列化与反序列化（`types` 多选、`capacity` 档位、非法值回退、未知类型忽略）、URL 查询参数往返幂等
 - `tests/spaces.test.ts`（14 条）：容量档位区间相交语义、跨档空间可见性、设施图标取最近 3 个、空状态判定、mock 查询串构造
-- `tests/sanitize.test.ts`（9 条）：富文本白名单净化，含 script 整段移除、`img onerror` 不出现、`javascript:` href 丢弃、style 丢弃、https 与站内路径保留、未闭合危险块退化为全转义、嵌套 `<div><img src=x onerror=alert(1)></div>` 整枚丢弃且输出为空串
+- `tests/sanitize.test.ts`（12 条）：富文本白名单净化，含 script 整段移除、`img onerror` 不出现、`javascript:` href 丢弃、style 丢弃、https 与站内路径保留、未闭合危险块退化为全转义、嵌套 `<div><img src=x onerror=alert(1)></div>` 整枚丢弃且输出为空串、白名单标签与文本不误删（`<p>hello</p>` 原样、`<p>a<b>bold</b>c</p>` → `<p>aboldc</p>`）、含等号未引号属性整枚丢弃
 
 ### 离线自检（不依赖 node_modules）
 
@@ -61,7 +61,7 @@ npm run test:unit
 node scripts/offline-filter-check.mjs
 ```
 
-预期输出：逐条 `PASS`，末行 `断言汇总：22/22 通过`，退出码为 0。该脚本纯 Node 实现、无第三方依赖、不联网，用 22 条断言覆盖筛选语义（15 条）与富文本净化（7 条）。
+预期输出：逐条 `PASS`，末行 `断言汇总：25/25 通过`，退出码为 0。该脚本纯 Node 实现、无第三方依赖、不联网，用 25 条断言覆盖筛选语义（15 条）与富文本净化（10 条）。
 
 ### 类型检查
 
@@ -101,8 +101,8 @@ npm run check:routes
 | --- | --- | --- | --- |
 | `npm install`（干净环境，删除 node_modules 与 lock 后） | 140 个包安装成功，生成 package-lock.json | 0 | `docs/checks/npm-install.log` |
 | `npm run typecheck` | 无类型错误 | 0 | `docs/checks/typecheck.log` |
-| `npm run test:unit` | 3 个文件、36 个用例全部通过 | 0 | `docs/checks/vitest.log` |
-| `node scripts/offline-filter-check.mjs` | 22/22 断言通过 | 0 | `docs/checks/offline-check.log` |
+| `npm run test:unit` | 3 个文件、39 个用例全部通过 | 0 | `docs/checks/vitest.log` |
+| `node scripts/offline-filter-check.mjs` | 25/25 断言通过 | 0 | `docs/checks/offline-check.log` |
 | `npx eslint .` | 0 errors、3 warnings | 0 | `docs/checks/eslint.log` |
 | `npm run build` | 编译成功；`/spaces` 静态生成、`/spaces/[slug]` 为 10 页 SSG、`/visit` 静态 | 0 | `docs/checks/build.log` |
 | `npm run test:e2e` | 9 个用例全部通过（1.7 分钟） | 0 | `docs/checks/e2e-raw.log` |
@@ -125,7 +125,7 @@ npm run check:routes
 ```text
 docs/checks/typecheck.log    类型检查原始输出
 docs/checks/eslint.log       静态检查原始输出
-docs/checks/offline-check.log 离线自检 22 条断言原始输出
+docs/checks/offline-check.log 离线自检 25 条断言原始输出
 docs/checks/vitest.log       单元测试原始输出
 docs/checks/build.log        生产构建原始输出（含路由表）
 docs/checks/e2e-raw.log      端到端测试原始输出

@@ -60,23 +60,7 @@ function filterSpaces(spaces, filters) {
 const SPACES = [{ slug: 'aurora-meeting-room-a', type: 'meeting', capacity_min: 6, capacity_max: 10 }, { slug: 'riverside-meeting-suite', type: 'meeting', capacity_min: 15, capacity_max: 30 }, { slug: 'riverside-event-pavilion', type: 'event', capacity_min: 60, capacity_max: 90 }, { slug: 'cross-bucket-studio', type: 'studio', capacity_min: 10, capacity_max: 20 }];
 const pick = (q) => filterSpaces(SPACES, parseFilters(q)).map((s) => s.slug);
 const has = (q, slug) => pick(q).includes(slug);
-const checks = [
-  ['URL types=meeting,event', () => { const f = parseFilters(new URLSearchParams('types=meeting,event')); assert.deepEqual(f.types, ['meeting','event']); assert.equal(f.capacity, undefined); }],
-  ['URL capacity=11-30', () => { const f = parseFilters('capacity=11-30'); assert.equal(f.capacity, '11-30'); assert.deepEqual(f.types, []); }],
-  ['非法 capacity 9999 回退', () => assert.equal(parseFilters('capacity=9999').capacity, undefined)],
-  ['未知 type 忽略', () => assert.deepEqual(parseFilters('types=meeting,unknown').types, ['meeting'])],
-  ['类型筛选 meeting=2', () => assert.equal(pick('types=meeting').length, 2)],
-  ['容量筛选 1-10=2', () => assert.equal(pick('capacity=1-10').length, 2)],
-  ['组合 meeting+11-30=1', () => assert.equal(pick('types=meeting&capacity=11-30').length, 1)],
-  ['无筛选=全部', () => assert.equal(pick('').length, SPACES.length)],
-  ['跨档 10-20 命中两档', () => assert.deepEqual(capacityBuckets(10, 20), ['1-10','11-30'])],
-  ['跨档空间 1-10 可见', () => assert.ok(has('capacity=1-10', 'cross-bucket-studio'))],
-  ['跨档空间 11-30 可见', () => assert.ok(has('capacity=11-30', 'cross-bucket-studio'))],
-  ['跨档空间 31-100 不可见', () => assert.ok(!has('capacity=31-100', 'cross-bucket-studio'))],
-  ['capacityBuckets(120,200)=100+', () => assert.deepEqual(capacityBuckets(120, 200), ['100+'])],
-  ['capacityBuckets(2,6)=1-10', () => assert.deepEqual(capacityBuckets(2, 6), ['1-10'])],
-  ['capacityBuckets(35,50)=31-100', () => assert.deepEqual(capacityBuckets(35, 50), ['31-100'])],
-];
+
 // 逐字对应 lib/sanitize.ts sanitizeRichText 的等价简化实现（离线不依赖编译产物）：
 // 标签白名单 + 属性白名单（仅 a.href）+ href 协议白名单，危险块整段移除。
 const ALLOWED = new Set(['p','br','strong','em','ul','ol','li','a','h3','h4']);
@@ -102,15 +86,50 @@ function sanitizeRichText(html) {
     return `<${name}>`;
   });
 }
-checks.push(
-  ['净化：script 整段移除', () => { const o = sanitizeRichText('<p>ok</p><script>alert(1)</script>'); assert.equal(o, '<p>ok</p>'); assert.ok(!o.includes('alert(1)')); }],
-  ['净化：img onerror 不出现', () => { const o = sanitizeRichText('<img src=x onerror=alert(1)>'); assert.ok(!o.toLowerCase().includes('onerror')); }],
-  ['净化：javascript href 丢弃、文字保留', () => assert.equal(sanitizeRichText('<a href="javascript:alert(1)">x</a>'), '<a>x</a>')],
-  ['净化：style 属性丢弃', () => assert.equal(sanitizeRichText('<p style="color:red">t</p>'), '<p>t</p>')],
-  ['净化：https 与站内相对路径保留', () => { assert.equal(sanitizeRichText('<a href="https://example.com">ok</a>'), '<a href="https://example.com">ok</a>'); assert.equal(sanitizeRichText('<a href="/spaces">in</a>'), '<a href="/spaces">in</a>'); }],
-  ['净化：正常富文本原样保留', () => assert.equal(sanitizeRichText('<p><strong>a</strong></p>'), '<p><strong>a</strong></p>')],
-  ['净化：嵌套容器内的危险标签整枚丢弃', () => { const out = sanitizeRichText('<div><img src=x onerror=alert(1)></div>'); assert.ok(!out.toLowerCase().includes('onerror')); assert.ok(!out.includes('<img')); assert.equal(out, ''); }],
-);
+
+// 25 条断言 = 5 张表铺开：筛选解析 4 + 结果 4 + 档位 4 + 跨档 3 + 净化 10。
+const FILTERS = [
+  ['types=meeting,event', ['meeting', 'event'], undefined],
+  ['capacity=11-30', [], '11-30'],
+  ['capacity=9999', [], undefined],
+  ['types=meeting,unknown', ['meeting'], undefined],
+];
+const PICKS = [
+  ['types=meeting', ['aurora-meeting-room-a', 'riverside-meeting-suite']],
+  ['capacity=1-10', ['aurora-meeting-room-a', 'cross-bucket-studio']],
+  ['types=meeting&capacity=11-30', ['riverside-meeting-suite']],
+  ['', ['aurora-meeting-room-a', 'riverside-meeting-suite', 'riverside-event-pavilion', 'cross-bucket-studio']],
+];
+const BUCKETS = [
+  [10, 20, ['1-10', '11-30']],
+  [120, 200, ['100+']],
+  [2, 6, ['1-10']],
+  [35, 50, ['31-100']],
+];
+const CROSS = [
+  ['capacity=1-10', true],
+  ['capacity=11-30', true],
+  ['capacity=31-100', false],
+];
+const SANITIZE = [
+  ['<p>ok</p><script>alert(1)</script>', '<p>ok</p>'],
+  ['<img src=x onerror=alert(1)>', ''],
+  ['<a href="javascript:alert(1)">x</a>', '<a>x</a>'],
+  ['<p style="color:red">t</p>', '<p>t</p>'],
+  ['<a href="https://example.com">ok</a>', '<a href="https://example.com">ok</a>'],
+  ['<a href="/spaces">in</a>', '<a href="/spaces">in</a>'],
+  ['<div><img src=x onerror=alert(1)></div>', ''],
+  ['<p>hello</p>', '<p>hello</p>'],
+  ['<p>a<b>bold</b>c</p>', '<p>aboldc</p>'],
+  ['<img src=x=y onerror=alert(1)>', ''],
+];
+const checks = [
+  ...FILTERS.map(([q, types, cap]) => [`解析 ${q}`, () => { const f = parseFilters(q); assert.deepEqual(f.types, types); assert.equal(f.capacity, cap); }]),
+  ...PICKS.map(([q, slugs]) => [`结果 ${q || '无筛选'}`, () => assert.deepEqual(pick(q), slugs)]),
+  ...BUCKETS.map(([lo, hi, out]) => [`档位 ${lo}-${hi}`, () => assert.deepEqual(capacityBuckets(lo, hi), out)]),
+  ...CROSS.map(([q, ok]) => [`跨档 ${q}`, () => assert.equal(has(q, 'cross-bucket-studio'), ok)]),
+  ...SANITIZE.map(([input, out]) => [`净化 ${input}`, () => assert.equal(sanitizeRichText(input), out)]),
+];
 
 let failed = 0;
 for (const [name, run] of checks) {
