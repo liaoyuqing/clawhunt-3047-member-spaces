@@ -5,6 +5,7 @@ import FacilityList from '@/components/facility-list';
 import Gallery from '@/components/gallery';
 import SpaceHero from '@/components/space-hero';
 import { DETAILS, getSpaceDetail } from '@/lib/spaces';
+import { sanitizeRichText } from '@/lib/sanitize';
 import type { Metadata } from 'next';
 
 export const revalidate = 1800;
@@ -36,7 +37,11 @@ export default function SpaceDetailPage({ params }: PageProps) {
 
       <section className="detail-section">
         <h2>空间介绍</h2>
-        <div className="detail-intro" dangerouslySetInnerHTML={{ __html: detail.intro_html }} />
+        {/* 富文本来自数据源，服务端渲染前必须过白名单净化；React 默认转义只覆盖文本插值，不覆盖 __html 通道。 */}
+        <div
+          className="detail-intro"
+          dangerouslySetInnerHTML={{ __html: sanitizeRichText(detail.intro_html) }}
+        />
       </section>
 
       <section className="detail-section">

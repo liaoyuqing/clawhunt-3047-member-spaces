@@ -77,6 +77,40 @@ const checks = [
   ['capacityBuckets(2,6)=1-10', () => assert.deepEqual(capacityBuckets(2, 6), ['1-10'])],
   ['capacityBuckets(35,50)=31-100', () => assert.deepEqual(capacityBuckets(35, 50), ['31-100'])],
 ];
+// 逐字对应 lib/sanitize.ts sanitizeRichText 的等价简化实现（离线不依赖编译产物）：
+// 标签白名单 + 属性白名单（仅 a.href）+ href 协议白名单，危险块整段移除。
+const ALLOWED = new Set(['p','br','strong','em','ul','ol','li','a','h3','h4']);
+const DANGER = ['script','style','iframe','object','embed','svg'];
+function sanitizeRichText(html) {
+  if (!html) return '';
+  let s = html;
+  for (const t of DANGER) {
+    s = s.replace(new RegExp(`<${t}\\b[\\s\\S]*?</${t}\\s*>`, 'gi'), '');
+    s = s.replace(new RegExp(`<${t}\\b[^>]*/?>`, 'gi'), '');
+  }
+  return s.replace(/<\/?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g, (m, tag, rest) => {
+    const name = tag.toLowerCase();
+    if (!ALLOWED.has(name)) return '';
+    if (name === 'br') return '<br>';
+    if (m.startsWith('</')) return `</${name}>`;
+    if (name === 'a') {
+      const href = (rest.match(/href\s*=\s*("([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))/i) || [])[0] || '';
+      const val = href.replace(/href\s*=\s*/i, '').replace(/[\"']/g, '').trim();
+      const safe = val && ((val.startsWith('/') && !val.startsWith('//')) || /^https?:/i.test(val));
+      return safe ? `<a href="${val}">` : '<a>';
+    }
+    return `<${name}>`;
+  });
+}
+checks.push(
+  ['净化：script 整段移除', () => { const o = sanitizeRichText('<p>ok</p><script>alert(1)</script>'); assert.equal(o, '<p>ok</p>'); assert.ok(!o.includes('alert(1)')); }],
+  ['净化：img onerror 不出现', () => { const o = sanitizeRichText('<img src=x onerror=alert(1)>'); assert.ok(!o.toLowerCase().includes('onerror')); }],
+  ['净化：javascript href 丢弃、文字保留', () => assert.equal(sanitizeRichText('<a href="javascript:alert(1)">x</a>'), '<a>x</a>')],
+  ['净化：style 属性丢弃', () => assert.equal(sanitizeRichText('<p style="color:red">t</p>'), '<p>t</p>')],
+  ['净化：https 与站内相对路径保留', () => { assert.equal(sanitizeRichText('<a href="https://example.com">ok</a>'), '<a href="https://example.com">ok</a>'); assert.equal(sanitizeRichText('<a href="/spaces">in</a>'), '<a href="/spaces">in</a>'); }],
+  ['净化：正常富文本原样保留', () => assert.equal(sanitizeRichText('<p><strong>a</strong></p>'), '<p><strong>a</strong></p>')],
+);
+
 let failed = 0;
 for (const [name, run] of checks) {
   try { run(); console.log('PASS  ' + name); }

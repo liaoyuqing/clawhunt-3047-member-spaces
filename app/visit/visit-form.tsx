@@ -8,7 +8,7 @@ import { SPACES } from '@/lib/spaces';
 export default function VisitForm() {
   const searchParams = useSearchParams();
   const rawSlug = searchParams.get('space_slug') ?? '';
-  // 只接受白名单内的 slug：非法值归空且不把原始串带进组件状态或 DOM。
+  // 只接受白名单内的 slug：未命中不进入 URL 回写、不进 DOM、不进二次请求；原始串仅用于一次查找后即丢弃。
   const [selected, setSelected] = useState(() => {
     const hit = SPACES.find((space) => space.slug === rawSlug);
     if (rawSlug && !hit) {
