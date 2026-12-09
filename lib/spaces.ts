@@ -195,12 +195,19 @@ export function getSpaceDetail(slug: string): SpaceDetail | undefined {
   return DETAILS.find((d) => d.slug === slug);
 }
 
-export function capacityBucket(min: number, max: number): CapacityFilter | undefined {
-  if (max <= 10) return '1-10';
-  if (min >= 11 && max <= 30) return '11-30';
-  if (min >= 31 && max <= 100) return '31-100';
-  if (min >= 101) return '100+';
-  return undefined;
+// 容纳人数档位区间：1-10 = [1,10]、11-30 = [11,30]、31-100 = [31,100]、100+ = [101,+∞)。
+const CAPACITY_RANGES: { value: CapacityFilter; lo: number; hi: number }[] = [
+  { value: '1-10', lo: 1, hi: 10 },
+  { value: '11-30', lo: 11, hi: 30 },
+  { value: '31-100', lo: 31, hi: 100 },
+  { value: '100+', lo: 101, hi: Number.POSITIVE_INFINITY },
+];
+
+// 空间可容纳区间与档位区间有交集即归入该档，跨档空间（如 10-20 人）会同时命中多个档位。
+export function capacityBuckets(min: number, max: number): CapacityFilter[] {
+  return CAPACITY_RANGES.filter((range) => min <= range.hi && max >= range.lo).map(
+    (range) => range.value,
+  );
 }
 
 export function matchesFilters(space: SpaceSummary, filters: Filters): boolean {
@@ -208,7 +215,7 @@ export function matchesFilters(space: SpaceSummary, filters: Filters): boolean {
     return false;
   }
   if (filters.capacity) {
-    return capacityBucket(space.capacity_min, space.capacity_max) === filters.capacity;
+    return capacityBuckets(space.capacity_min, space.capacity_max).includes(filters.capacity);
   }
   return true;
 }

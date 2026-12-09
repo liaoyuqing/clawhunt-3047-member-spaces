@@ -62,7 +62,7 @@ test.describe('空间列表与详情', () => {
     await page.getByRole('checkbox', { name: '活动' }).click();
     await expect(page).toHaveURL(/\?types=event/);
     await expect(page.getByTestId('space-card')).toHaveCount(EVENT_COUNT);
-    await expect(page.getByTestId('clear-filters')).toBeVisible();
+    await expect(page.getByTestId('clear-filters-bar')).toBeVisible();
 
     // 空状态：进入无匹配结果的筛选条件，截图中可见「清除筛选」按钮。
     await page.goto('/spaces?types=meeting&capacity=100%2B');
@@ -102,6 +102,16 @@ test.describe('空间列表与详情', () => {
     await expect(page.getByTestId('visit-selected')).toContainText('江畔会议套间');
 
     await page.screenshot({ path: `${SHOT_DIR}/ac2-visit-preselected.png`, fullPage: true });
+  });
+
+
+  test('/visit 忽略非法 space_slug：选择框为空且页面不出现原始串', async ({ page }) => {
+    const bad = encodeURIComponent('<script>alert(1)</script>');
+    await page.goto('/visit?space_slug=' + bad);
+    const select = page.getByTestId('visit-space-select');
+    await expect(select).toHaveValue('');
+    await expect(page.getByTestId('visit-selected')).toContainText('尚未选择空间');
+    await expect(page.locator('body')).not.toContainText('<script>');
   });
 
   test('未知 slug 详情页返回 404 状态', async ({ page }) => {

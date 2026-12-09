@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // offline-filter-check.mjs —— 自包含离线自检：纯 Node、无依赖、不联网，node 直接跑。
-// parseFilters ← lib/query.ts:19-47；capacityBucket/matchesFilters/filterSpaces ← lib/spaces.ts:198-218，函数体逐字一致。
+// parseFilters ← lib/query.ts:19-47；capacityBuckets/matchesFilters/filterSpaces ← lib/spaces.ts，函数体逐字一致。
 import assert from 'node:assert/strict';
 const SPACE_TYPES = ['meeting','event','lounge','studio'].map((code) => ({ code, name: code }));
 const CAPACITY_VALUES = ['1-10','11-30','31-100','100+'];
@@ -37,20 +37,19 @@ function parseFilters(input) {
   return filters;
 }
 
-// 逐字对应 lib/spaces.ts:198-218 capacityBucket / matchesFilters / filterSpaces
-function capacityBucket(min, max) {
-  if (max <= 10) return '1-10';
-  if (min >= 11 && max <= 30) return '11-30';
-  if (min >= 31 && max <= 100) return '31-100';
-  if (min >= 101) return '100+';
-  return undefined;
+// 逐字对应 lib/spaces.ts capacityBuckets / matchesFilters / filterSpaces
+const CAPACITY_RANGES = [{ value: '1-10', lo: 1, hi: 10 }, { value: '11-30', lo: 11, hi: 30 }, { value: '31-100', lo: 31, hi: 100 }, { value: '100+', lo: 101, hi: Number.POSITIVE_INFINITY }];
+function capacityBuckets(min, max) {
+  return CAPACITY_RANGES.filter((range) => min <= range.hi && max >= range.lo).map(
+    (range) => range.value,
+  );
 }
 function matchesFilters(space, filters) {
   if (filters.types.length > 0 && !filters.types.includes(space.type)) {
     return false;
   }
   if (filters.capacity) {
-    return capacityBucket(space.capacity_min, space.capacity_max) === filters.capacity;
+    return capacityBuckets(space.capacity_min, space.capacity_max).includes(filters.capacity);
   }
   return true;
 }
@@ -58,20 +57,25 @@ function filterSpaces(spaces, filters) {
   return spaces.filter((s) => matchesFilters(s, filters));
 }
 
-const SPACES = [
-  { slug: 'aurora-meeting-room-a', type: 'meeting', capacity_min: 6, capacity_max: 10 },
-  { slug: 'riverside-meeting-suite', type: 'meeting', capacity_min: 15, capacity_max: 30 },
-  { slug: 'riverside-event-pavilion', type: 'event', capacity_min: 60, capacity_max: 90 },
-];
+const SPACES = [{ slug: 'aurora-meeting-room-a', type: 'meeting', capacity_min: 6, capacity_max: 10 }, { slug: 'riverside-meeting-suite', type: 'meeting', capacity_min: 15, capacity_max: 30 }, { slug: 'riverside-event-pavilion', type: 'event', capacity_min: 60, capacity_max: 90 }, { slug: 'cross-bucket-studio', type: 'studio', capacity_min: 10, capacity_max: 20 }];
+const pick = (q) => filterSpaces(SPACES, parseFilters(q)).map((s) => s.slug);
+const has = (q, slug) => pick(q).includes(slug);
 const checks = [
   ['URL types=meeting,event', () => { const f = parseFilters(new URLSearchParams('types=meeting,event')); assert.deepEqual(f.types, ['meeting','event']); assert.equal(f.capacity, undefined); }],
   ['URL capacity=11-30', () => { const f = parseFilters('capacity=11-30'); assert.equal(f.capacity, '11-30'); assert.deepEqual(f.types, []); }],
   ['非法 capacity 9999 回退', () => assert.equal(parseFilters('capacity=9999').capacity, undefined)],
   ['未知 type 忽略', () => assert.deepEqual(parseFilters('types=meeting,unknown').types, ['meeting'])],
-  ['类型筛选 meeting=2', () => assert.equal(filterSpaces(SPACES, parseFilters('types=meeting')).length, 2)],
-  ['容量筛选 1-10=1', () => assert.equal(filterSpaces(SPACES, parseFilters('capacity=1-10')).length, 1)],
-  ['组合 meeting+11-30=1', () => assert.equal(filterSpaces(SPACES, parseFilters('types=meeting&capacity=11-30')).length, 1)],
-  ['无筛选=全部', () => assert.equal(filterSpaces(SPACES, parseFilters('')).length, SPACES.length)],
+  ['类型筛选 meeting=2', () => assert.equal(pick('types=meeting').length, 2)],
+  ['容量筛选 1-10=2', () => assert.equal(pick('capacity=1-10').length, 2)],
+  ['组合 meeting+11-30=1', () => assert.equal(pick('types=meeting&capacity=11-30').length, 1)],
+  ['无筛选=全部', () => assert.equal(pick('').length, SPACES.length)],
+  ['跨档 10-20 命中两档', () => assert.deepEqual(capacityBuckets(10, 20), ['1-10','11-30'])],
+  ['跨档空间 1-10 可见', () => assert.ok(has('capacity=1-10', 'cross-bucket-studio'))],
+  ['跨档空间 11-30 可见', () => assert.ok(has('capacity=11-30', 'cross-bucket-studio'))],
+  ['跨档空间 31-100 不可见', () => assert.ok(!has('capacity=31-100', 'cross-bucket-studio'))],
+  ['capacityBuckets(120,200)=100+', () => assert.deepEqual(capacityBuckets(120, 200), ['100+'])],
+  ['capacityBuckets(2,6)=1-10', () => assert.deepEqual(capacityBuckets(2, 6), ['1-10'])],
+  ['capacityBuckets(35,50)=31-100', () => assert.deepEqual(capacityBuckets(35, 50), ['31-100'])],
 ];
 let failed = 0;
 for (const [name, run] of checks) {

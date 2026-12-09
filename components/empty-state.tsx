@@ -12,7 +12,7 @@ export default function EmptyState({ onClear }: EmptyStateProps) {
         <path d="M3.5 7.5 12 13l8.5-5.5" />
       </svg>
       <p className="empty-state__text">没有符合条件的空间</p>
-      <Button theme="primary" onClick={onClear}>
+      <Button theme="primary" onClick={onClear} data-testid="clear-filters" aria-label="清除筛选">
         清除筛选
       </Button>
     </div>

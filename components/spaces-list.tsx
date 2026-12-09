@@ -84,7 +84,7 @@ export default function SpacesList({
 
       {hasFilters && (
         <div className="filter-bar__actions">
-          <button type="button" className="clear-filters" data-testid="clear-filters" onClick={clearFilters}>
+          <button type="button" className="clear-filters" data-testid="clear-filters-bar" onClick={clearFilters}>
             清除筛选
           </button>
         </div>

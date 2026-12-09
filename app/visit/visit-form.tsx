@@ -7,8 +7,15 @@ import { SPACES } from '@/lib/spaces';
 
 export default function VisitForm() {
   const searchParams = useSearchParams();
-  const incoming = searchParams.get('space_slug') ?? '';
-  const [selected, setSelected] = useState(incoming);
+  const rawSlug = searchParams.get('space_slug') ?? '';
+  // 只接受白名单内的 slug：非法值归空且不把原始串带进组件状态或 DOM。
+  const [selected, setSelected] = useState(() => {
+    const hit = SPACES.find((space) => space.slug === rawSlug);
+    if (rawSlug && !hit) {
+      console.warn('[visit] 忽略非法 space_slug');
+    }
+    return hit?.slug ?? '';
+  });
   const matched = SPACES.find((space) => space.slug === selected);
 
   return (

@@ -3,7 +3,7 @@ import {
   DETAILS,
   SPACES,
   SPACE_TYPES,
-  capacityBucket,
+  capacityBuckets,
   filterSpaces,
   getSpaceDetail,
   getSpaceSummary,
@@ -16,13 +16,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('capacityBucket', () => {
-  it('按最大值归入对应档位', () => {
-    expect(capacityBucket(4, 8)).toBe('1-10');
-    expect(capacityBucket(6, 10)).toBe('1-10');
-    expect(capacityBucket(15, 30)).toBe('11-30');
-    expect(capacityBucket(35, 50)).toBe('31-100');
-    expect(capacityBucket(120, 200)).toBe('100+');
+describe('capacityBuckets（区间相交语义）', () => {
+  it('单档空间归入对应档位', () => {
+    expect(capacityBuckets(2, 6)).toEqual(['1-10']);
+    expect(capacityBuckets(6, 10)).toEqual(['1-10']);
+    expect(capacityBuckets(15, 30)).toEqual(['11-30']);
+    expect(capacityBuckets(35, 50)).toEqual(['31-100']);
+    expect(capacityBuckets(120, 200)).toEqual(['100+']);
+  });
+
+  it('跨档空间同时命中相邻两档', () => {
+    expect(capacityBuckets(10, 20)).toEqual(['1-10', '11-30']);
+  });
+
+  it('跨档空间在 1-10 与 11-30 两种筛选下都能命中', () => {
+    const cross = {
+      slug: 'cross-bucket-studio',
+      name: '跨档测试空间',
+      type: 'studio',
+      type_name: '创作',
+      cover_url: 'cross-bucket-studio',
+      capacity_min: 10,
+      capacity_max: 20,
+      facilities: [],
+    };
+    expect(matchesFilters(cross, { types: [], capacity: '1-10' })).toBe(true);
+    expect(matchesFilters(cross, { types: [], capacity: '11-30' })).toBe(true);
+    expect(matchesFilters(cross, { types: [], capacity: '31-100' })).toBe(false);
+    expect(matchesFilters(cross, { types: [], capacity: '100+' })).toBe(false);
   });
 });
 
@@ -36,7 +57,7 @@ describe('filterSpaces / matchesFilters', () => {
   it('容量档位筛选只保留该档位', () => {
     const items = filterSpaces(SPACES, { types: [], capacity: '1-10' });
     expect(items.length).toBeGreaterThan(0);
-    expect(items.every((s) => capacityBucket(s.capacity_min, s.capacity_max) === '1-10')).toBe(true);
+    expect(items.every((s) => capacityBuckets(s.capacity_min, s.capacity_max).includes('1-10'))).toBe(true);
   });
 
   it('类型与容量可组合', () => {
