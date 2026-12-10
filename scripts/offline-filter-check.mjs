@@ -79,5 +79,7 @@ for (const [name, run] of checks) {
   try { run(); console.log('PASS  ' + name); }
   catch (e) { failed += 1; console.error('FAIL  ' + name + ' -> ' + e.message); }
 }
+const groups = [['解析', FILTERS.length], ['结果', PICKS.length], ['档位', BUCKETS.length], ['边界', EDGE.length], ['净化', SANITIZE.length]];
+console.log('分组计数：' + groups.map(([name, n]) => name + ' ' + n).join(' / ') + ' —— 合计 ' + groups.reduce((sum, [, n]) => sum + n, 0));
 console.log('断言汇总：' + (checks.length - failed) + '/' + checks.length + ' 通过');
 process.exit(failed > 0 ? 1 : 0);
