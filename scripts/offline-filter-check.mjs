@@ -53,6 +53,7 @@ const SANITIZE = [
   ['<script><script></script>', ''],
   ['<p><script>x</script></p>', '<p></p>'],
   ['<SCRIPT>alert(1)</SCRIPT>', ''],
+  ['a<script>x</style>b</script>c', 'abc'],
   ['&amp;', '&amp;'],
   ['&lt;script&gt;', '&lt;script&gt;'],
   ['a & b', 'a &amp; b'],

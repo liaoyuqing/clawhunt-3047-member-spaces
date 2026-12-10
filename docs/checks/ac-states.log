@@ -18,7 +18,7 @@ AC3 空状态截图中可见「清除筛选」按钮，点击后恢复全部结�
 mock 接口 | GET /api/site/space-types | 4 个类型 | 4 个（meeting,event,lounge,studio） | docs/checks/api-contract.log
 mock 接口 | GET /api/site/spaces?types&capacity | 按类型与容量过滤 | total=1（types=meeting,event&capacity=11-30） | docs/checks/api-contract.log
 mock 接口 | GET /api/site/spaces/{slug} | 返回详情 | groups=2, gallery=4 | docs/checks/api-contract.log
-单元测试 | npm run test:unit | 全通过 | 4 文件 149 用例全通过（sanitize 19 / query 13 / spaces 14 / parity 103，exit 0） | docs/checks/vitest.log
+单元测试 | npm run test:unit | 全通过 | 4 文件 151 用例全通过（sanitize 20 / query 13 / spaces 15 / parity 103，exit 0） | docs/checks/vitest.log
 类型检查 | npm run typecheck | 无错误 | exit 0 | docs/checks/typecheck.log
 生产构建 | npm run build | 成功 | 成功（exit 0），/spaces 静态、/spaces/[slug] 为 10 页 SSG | docs/checks/build.log
 
