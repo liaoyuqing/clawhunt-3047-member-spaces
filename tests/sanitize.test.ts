@@ -85,6 +85,7 @@ describe('sanitizeRichText（富文本白名单净化）', () => {
     expect(sanitizeRichText('<b><i>x</i></b>')).toBe('x');
     expect(sanitizeRichText('<div><p>inner</p></div>')).toBe('<p>inner</p>');
   });
+
   it('孤立闭合标签被丢弃', () => {
     expect(sanitizeRichText('</strong>')).toBe('');
     expect(sanitizeRichText('a</p>b')).toBe('ab');
