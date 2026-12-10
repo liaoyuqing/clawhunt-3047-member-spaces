@@ -13,7 +13,7 @@ const SPACES = [{ slug: 'aurora-meeting-room-a', type: 'meeting', capacity_min: 
 const pick = (q) => filterSpaces(SPACES, parseFilters(q)).map((s) => s.slug);
 const has = (q, slug) => pick(q).includes(slug);
 
-// 36 条断言 = 5 张表铺开：筛选解析 4 + 结果 4 + 档位 4 + 跨档 3 + 净化 20。
+// 39 条断言 = 5 张表铺开：筛选解析 4 + 结果 4 + 档位 4 + 跨档 3 + 净化 23。
 const FILTERS = [
   ['types=meeting,event', ['meeting', 'event'], undefined],
   ['capacity=11-30', [], '11-30'],
@@ -59,6 +59,9 @@ const SANITIZE = [
   ['</strong>', ''],
   ['<b><i>x</i></b>', 'x'],
   ['<div><p>inner</p></div>', '<p>inner</p>'],
+  ['<style>a<style>b</style>c</style>', ''],
+  ['<script>a<script>b</script>c</script>', ''],
+  ['a<script></script>b', 'ab'],
 ];
 const checks = [
   ...FILTERS.map(([q, types, cap]) => [`解析 ${q}`, () => { const f = parseFilters(q); assert.deepEqual(f.types, types); assert.equal(f.capacity, cap); }]),

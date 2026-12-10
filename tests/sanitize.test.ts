@@ -86,6 +86,15 @@ describe('sanitizeRichText（富文本白名单净化）', () => {
     expect(sanitizeRichText('<div><p>inner</p></div>')).toBe('<p>inner</p>');
   });
 
+  it('同类嵌套的危险块整段移除', () => {
+    expect(sanitizeRichText('<style>a<style>b</style>c</style>')).toBe('');
+    expect(sanitizeRichText('<script>a<script>b</script>c</script>')).toBe('');
+  });
+
+  it('危险块移除不影响相邻文本', () => {
+    expect(sanitizeRichText('a<script></script>b')).toBe('ab');
+    expect(sanitizeRichText('<p>hi</p><script>x</script>')).toBe('<p>hi</p>');
+  });
   it('孤立闭合标签被丢弃', () => {
     expect(sanitizeRichText('</strong>')).toBe('');
     expect(sanitizeRichText('a</p>b')).toBe('ab');
