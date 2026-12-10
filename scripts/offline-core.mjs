@@ -6,6 +6,21 @@
 export const SPACE_TYPES = ['meeting', 'event', 'lounge', 'studio'];
 export const CAPACITY_VALUES = ['1-10', '11-30', '31-100', '100+'];
 
+// 与 lib/spaces.ts 的 SPACES 同一份 10 条数据（仅保留离线自检用到的字段），
+// 保证离线断言跑在交付页面真实使用的数据集上，而非另造的精简集。
+export const SPACES = [
+  { slug: 'aurora-summit-hall', type: 'event', capacity_min: 120, capacity_max: 200 },
+  { slug: 'aurora-meeting-room-a', type: 'meeting', capacity_min: 6, capacity_max: 10 },
+  { slug: 'aurora-lounge-corner', type: 'lounge', capacity_min: 4, capacity_max: 8 },
+  { slug: 'aurora-studio-loft', type: 'studio', capacity_min: 6, capacity_max: 10 },
+  { slug: 'riverside-event-pavilion', type: 'event', capacity_min: 60, capacity_max: 90 },
+  { slug: 'riverside-meeting-suite', type: 'meeting', capacity_min: 15, capacity_max: 30 },
+  { slug: 'riverside-creative-studio', type: 'studio', capacity_min: 12, capacity_max: 24 },
+  { slug: 'riverside-lounge-bar', type: 'lounge', capacity_min: 35, capacity_max: 50 },
+  { slug: 'meridian-grand-ballroom', type: 'event', capacity_min: 150, capacity_max: 300 },
+  { slug: 'meridian-meeting-pod', type: 'meeting', capacity_min: 2, capacity_max: 6 },
+];
+
 const asSearchParams = (input) =>
   input instanceof URLSearchParams ? input : new URLSearchParams(input);
 

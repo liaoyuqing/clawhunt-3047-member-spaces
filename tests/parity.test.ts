@@ -7,6 +7,7 @@ import {
 } from '@/lib/spaces';
 import { sanitizeRichText as realSanitize } from '@/lib/sanitize';
 import {
+  SPACES as offlineSpaces,
   parseFilters as offlineParseFilters,
   capacityBuckets as offlineCapacityBuckets,
   filterSpaces as offlineFilterSpaces,
@@ -85,6 +86,11 @@ describe('parity：offline-core.mjs 与 lib/* 逐例同源', () => {
 
   it.each(BUCKET_PAIRS)('capacityBuckets(%i, %i)', (lo, hi) => {
     expect(offlineCapacityBuckets(lo, hi)).toEqual(realCapacityBuckets(lo, hi));
+  });
+
+  it('offline SPACES 与 lib/spaces.ts 是同一份 10 条数据集', () => {
+    expect(offlineSpaces.map((s: { slug: string; type: string; capacity_min: number; capacity_max: number }) => [s.slug, s.type, s.capacity_min, s.capacity_max]))
+      .toEqual(REAL_SPACES.map((s) => [s.slug, s.type, s.capacity_min, s.capacity_max]));
   });
 
   it.each(REAL_SPACES.map((s) => [s.slug, s.capacity_min, s.capacity_max] as const))(  
