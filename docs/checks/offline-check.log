@@ -12,9 +12,9 @@ PASS  档位 10-20
 PASS  档位 120-200
 PASS  档位 2-6
 PASS  档位 35-50
-PASS  跨档 capacity=1-10
-PASS  跨档 capacity=11-30
-PASS  跨档 capacity=31-100
+PASS  边界 capacity=11-30
+PASS  边界 capacity=31-100
+PASS  边界 capacity=100%2B
 PASS  净化 <p>ok</p><script>alert(1)</script>
 PASS  净化 <img src=x onerror=alert(1)>
 PASS  净化 <a href="javascript:alert(1)">x</a>

@@ -2,14 +2,14 @@
 
  RUN  v2.1.9 E:/AI接单/Clawhunt-4/delivery/work/3047/repo
 
- ✓ tests/sanitize.test.ts (19 tests) 10ms
- ✓ tests/query.test.ts (13 tests) 10ms
- ✓ tests/spaces.test.ts (14 tests) 13ms
- ✓ tests/parity.test.ts (102 tests) 36ms
+ ✓ tests/sanitize.test.ts (19 tests) 18ms
+ ✓ tests/query.test.ts (13 tests) 18ms
+ ✓ tests/spaces.test.ts (14 tests) 24ms
+ ✓ tests/parity.test.ts (103 tests) 70ms
 
  Test Files  4 passed (4)
-      Tests  148 passed (148)
-   Start at  10:49:03
-   Duration  6.05s (transform 319ms, setup 0ms, collect 479ms, tests 69ms, environment 1ms, prepare 698ms)
+      Tests  149 passed (149)
+   Start at  11:26:09
+   Duration  8.17s (transform 475ms, setup 0ms, collect 750ms, tests 129ms, environment 2ms, prepare 878ms)
 
 EXIT=0
