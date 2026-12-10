@@ -2,9 +2,7 @@
 // React 默认转义只覆盖 JSX 文本插值，不覆盖 dangerouslySetInnerHTML 的 __html 通道，
 // 因此凡走 __html 的数据必须先经过本模块。
 
-const ALLOWED_TAGS = new Set([
-  'p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'h3', 'h4',
-]);
+const ALLOWED_TAGS = new Set(['p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'h3', 'h4']);
 
 // 危险块级内容：整段移除（连同内容），不做转义保留。
 const DANGEROUS_BLOCKS = ['script', 'style', 'iframe', 'object', 'embed', 'svg'];
@@ -12,11 +10,14 @@ const DANGEROUS_BLOCKS = ['script', 'style', 'iframe', 'object', 'embed', 'svg']
 // 需要成对闭合判断的容器标签；自闭合标签单独处理。
 const VOID_TAGS = new Set(['br']);
 
+// 只转义「裸 &」：已是实体的 &amp; &lt; &gt; &nbsp; &#65; 原样保留，避免二次转义。
+const BARE_AMP = /&(?![a-zA-Z][a-zA-Z0-9]{1,31};|#\d{1,7};|#[xX][0-9a-fA-F]{1,6};)/g;
+
 const escapeText = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  value.replace(BARE_AMP, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const escapeAttr = (value: string): string =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  value.replace(BARE_AMP, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // href 协议白名单：http: / https: / 站内相对路径（以 / 开头且不以 // 开头）。
 const isSafeHref = (href: string): boolean => {
@@ -37,7 +38,7 @@ interface ParsedAttribute {
 
 const parseAttributes = (raw: string): ParsedAttribute[] => {
   const attrs: ParsedAttribute[] = [];
-  const pattern = /([a-zA-Z][a-zA-Z0-9:_-]*)\s*(?:=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s"\x27>]+)))?/g;
+  const pattern = /([a-zA-Z][a-zA-Z0-9:_-]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(raw)) !== null) {
     const name = match[1].toLowerCase();
@@ -66,6 +67,8 @@ export function sanitizeRichText(html: string): string {
   }
 
   const output: string[] = [];
+  // 开标签栈：白名单容器标签必须成对，未闭合的在末尾补齐，孤立闭合标签丢弃。
+  const openTags: string[] = [];
   const tokenPattern = /<\/?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -89,7 +92,11 @@ export function sanitizeRichText(html: string): string {
     }
 
     if (closing) {
-      output.push(`</${tag}>`);
+      const idx = openTags.lastIndexOf(tag);
+      if (idx === -1) continue; // 孤立闭合标签：丢弃
+      while (openTags.length > idx) {
+        output.push(`</${openTags.pop()}>`);
+      }
       continue;
     }
 
@@ -101,15 +108,19 @@ export function sanitizeRichText(html: string): string {
         // href 被丢弃但文字保留：仍输出 <a> 以维持排版，不带任何 href。
         output.push('<a>');
       }
-      continue;
+    } else {
+      output.push(`<${tag}>`);
     }
-
-    // 其余白名单标签：丢弃所有属性（style / class / on* / data-* 一律不保留）。
-    output.push(`<${tag}>`);
+    openTags.push(tag);
   }
 
   const tail = source.slice(lastIndex);
   if (tail) output.push(escapeText(tail));
+
+  // 末尾补齐未闭合的白名单容器标签，保证输出是良构 HTML。
+  while (openTags.length) {
+    output.push(`</${openTags.pop()}>`);
+  }
 
   return output.join('');
 }

@@ -59,6 +59,14 @@ const SANITIZE_CORPUS = [
   '<a href="data:text/html,x">d</a>',
   '<p style="color:red">t</p>',
   '<p class="a=b">t</p>',
+  '&amp;',
+  '&lt;script&gt;',
+  'a & b',
+  '<p>5 &lt; 6</p>',
+  '<p><strong>x',
+  '</strong>',
+  '<b><i>x</i></b>',
+  '<div><p>inner</p></div>',
   'a & b < c > d',
 ];
 

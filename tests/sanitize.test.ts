@@ -64,6 +64,31 @@ describe('sanitizeRichText（富文本白名单净化）', () => {
     expect(sanitizeRichText('<img src=x=y onerror=alert(1)>')).toBe('');
   });
 
+  it('HTML 实体不被二次转义', () => {
+    expect(sanitizeRichText('&amp;')).toBe('&amp;');
+    expect(sanitizeRichText('&lt;script&gt;')).toBe('&lt;script&gt;');
+    expect(sanitizeRichText('<p>5 &lt; 6</p>')).toBe('<p>5 &lt; 6</p>');
+  });
+
+  it('裸 & 仍被转义', () => {
+    expect(sanitizeRichText('a & b')).toBe('a &amp; b');
+  });
+
+  it('未闭合的白名单容器标签在末尾补齐', () => {
+    const out = sanitizeRichText('<p><strong>x');
+    expect(out.match(/<strong>/g)?.length).toBe(1);
+    expect(out.match(/<\/strong>/g)?.length).toBe(1);
+    expect(out).toBe('<p><strong>x</strong></p>');
+  });
+
+  it('非白名单标签只丢标签、内层白名单内容保留', () => {
+    expect(sanitizeRichText('<b><i>x</i></b>')).toBe('x');
+    expect(sanitizeRichText('<div><p>inner</p></div>')).toBe('<p>inner</p>');
+  });
+  it('孤立闭合标签被丢弃', () => {
+    expect(sanitizeRichText('</strong>')).toBe('');
+    expect(sanitizeRichText('a</p>b')).toBe('ab');
+  });
   it('未闭合的危险块退化为全转义纯文本', () => {
     const out = sanitizeRichText('<script>alert(1)');
     expect(out).toBe('&lt;script&gt;alert(1)');

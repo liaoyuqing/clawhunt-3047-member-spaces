@@ -70,11 +70,13 @@ const ALLOWED_TAGS = new Set(['p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'a', 
 const DANGEROUS_BLOCKS = ['script', 'style', 'iframe', 'object', 'embed', 'svg'];
 const VOID_TAGS = new Set(['br']);
 
+const BARE_AMP = /&(?![a-zA-Z][a-zA-Z0-9]{1,31};|#\d{1,7};|#[xX][0-9a-fA-F]{1,6};)/g;
+
 const escapeText = (value) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  value.replace(BARE_AMP, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const escapeAttr = (value) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  value.replace(BARE_AMP, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const isSafeHref = (href) => {
   const value = href.trim();
@@ -117,6 +119,8 @@ export function sanitizeRichText(html) {
   }
 
   const output = [];
+  // 开标签栈：白名单容器标签必须成对，未闭合的在末尾补齐，孤立闭合标签丢弃。
+  const openTags = [];
   const tokenPattern = /<\/?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g;
   let lastIndex = 0;
   let match;
@@ -139,7 +143,11 @@ export function sanitizeRichText(html) {
     }
 
     if (closing) {
-      output.push(`</${tag}>`);
+      const idx = openTags.lastIndexOf(tag);
+      if (idx === -1) continue;
+      while (openTags.length > idx) {
+        output.push(`</${openTags.pop()}>`);
+      }
       continue;
     }
 
@@ -150,14 +158,19 @@ export function sanitizeRichText(html) {
       } else {
         output.push('<a>');
       }
-      continue;
+    } else {
+      output.push(`<${tag}>`);
     }
-
-    output.push(`<${tag}>`);
+    openTags.push(tag);
   }
 
   const tail = source.slice(lastIndex);
   if (tail) output.push(escapeText(tail));
+
+  // 末尾补齐未闭合的白名单容器标签，保证输出是良构 HTML。
+  while (openTags.length) {
+    output.push(`</${openTags.pop()}>`);
+  }
 
   return output.join('');
 }
