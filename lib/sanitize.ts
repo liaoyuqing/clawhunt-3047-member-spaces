@@ -65,6 +65,9 @@ function removeDangerousBlocks(html: string): string {
     if (isClose) {
       const idx = stack.lastIndexOf(tag);
       if (idx !== -1) stack.length = idx;
+      // 错配的危险闭合标签（如 <script> 后用 </style> 收尾）也结束最内层危险块，
+      // 避免把闭合标签之后的正文一并吞掉。
+      else if (stack.length > 0) stack.length -= 1;
     } else if (!selfClosing) {
       stack.push(tag);
     }

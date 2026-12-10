@@ -49,7 +49,7 @@ npm run start    # 运行生产构建，监听本机端口 3100
 npm run test:unit
 ```
 
-预期输出：`Test Files 4 passed (4)`、`Tests 148 passed (148)`，退出码为 0。覆盖范围：
+预期输出：`Test Files 4 passed (4)`、`Tests 151 passed (151)`，退出码为 0。覆盖范围：
 
 - `tests/query.test.ts`（13 条）：筛选参数序列化与反序列化（`types` 多选、`capacity` 档位、非法值回退、未知类型忽略）、URL 查询参数往返幂等
 - `tests/spaces.test.ts`（14 条）：容量档位区间相交语义、跨档空间可见性、设施图标取最近 3 个、空状态判定、mock 查询串构造
@@ -62,7 +62,7 @@ npm run test:unit
 node scripts/offline-filter-check.mjs
 ```
 
-预期输出：逐条 `PASS`，末行 `断言汇总：39/39 通过`，退出码为 0。该脚本纯 Node 实现、无第三方依赖、不联网，全部实现从 `scripts/offline-core.mjs` 导入（与 `lib/*` 同源，由 `tests/parity.test.ts` 逐例比对），用 39 条断言覆盖筛选语义（15 条）与富文本净化（24 条）。
+预期输出：逐条 `PASS`，末行 `断言汇总：40/40 通过`，退出码为 0。该脚本纯 Node 实现、无第三方依赖、不联网，全部实现从 `scripts/offline-core.mjs` 导入（与 `lib/*` 同源，由 `tests/parity.test.ts` 逐例比对），用 40 条断言覆盖筛选语义（15 条）与富文本净化（25 条）。
 
 ### 类型检查
 
@@ -102,8 +102,8 @@ npm run check:routes
 | --- | --- | --- | --- |
 | `npm install`（干净环境，删除 node_modules 与 lock 后） | 140 个包安装成功，生成 package-lock.json | 0 | `docs/checks/npm-install.log` |
 | `npm run typecheck` | 无类型错误 | 0 | `docs/checks/typecheck.log` |
-| `npm run test:unit` | 4 个文件、148 个用例全部通过（sanitize 19 / query 13 / spaces 14 / parity 102） | 0 | `docs/checks/vitest.log` |
-| `node scripts/offline-filter-check.mjs` | 39/39 断言通过 | 0 | `docs/checks/offline-check.log` |
+| `npm run test:unit` | 4 个文件、151 个用例全部通过（sanitize 20 / query 13 / spaces 15 / parity 103） | 0 | `docs/checks/vitest.log` |
+| `node scripts/offline-filter-check.mjs` | 40/40 断言通过 | 0 | `docs/checks/offline-check.log` |
 | `npx eslint .` | 0 errors、3 warnings | 0 | `docs/checks/eslint.log` |
 | `npm run build` | 编译成功；`/spaces` 静态生成、`/spaces/[slug]` 为 10 页 SSG、`/visit` 静态 | 0 | `docs/checks/build.log` |
 | `npm run test:e2e` | 9 个用例全部通过（1.7 分钟） | 0 | `docs/checks/e2e-raw.log` |
@@ -126,7 +126,7 @@ npm run check:routes
 ```text
 docs/checks/typecheck.log    类型检查原始输出
 docs/checks/eslint.log       静态检查原始输出
-docs/checks/offline-check.log 离线自检 39 条断言原始输出
+docs/checks/offline-check.log 离线自检 40 条断言原始输出
 docs/checks/vitest.log       单元测试原始输出
 docs/checks/build.log        生产构建原始输出（含路由表）
 docs/checks/e2e-raw.log      端到端测试原始输出

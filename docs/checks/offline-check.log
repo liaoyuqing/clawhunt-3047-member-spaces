@@ -28,6 +28,7 @@ PASS  净化 <img src=x=y onerror=alert(1)>
 PASS  净化 <script><script></script>
 PASS  净化 <p><script>x</script></p>
 PASS  净化 <SCRIPT>alert(1)</SCRIPT>
+PASS  净化 a<script>x</style>b</script>c
 PASS  净化 &amp;
 PASS  净化 &lt;script&gt;
 PASS  净化 a & b
@@ -39,5 +40,5 @@ PASS  净化 <div><p>inner</p></div>
 PASS  净化 <style>a<style>b</style>c</style>
 PASS  净化 <script>a<script>b</script>c</script>
 PASS  净化 a<script></script>b
-断言汇总：39/39 通过
+断言汇总：40/40 通过
 EXIT=0

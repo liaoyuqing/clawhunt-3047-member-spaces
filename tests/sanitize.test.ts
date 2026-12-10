@@ -95,7 +95,13 @@ describe('sanitizeRichText（富文本白名单净化）', () => {
     expect(sanitizeRichText('a<script></script>b')).toBe('ab');
     expect(sanitizeRichText('<p>hi</p><script>x</script>')).toBe('<p>hi</p>');
   });
-  it('孤立闭合标签被丢弃', () => {
+  it('错配的危险闭合标签结束最内层危险块，其后正文保留', () => {
+  // <script> 用 </style> 收尾属于错配；该闭合标签应结束最内层危险块，
+  // 后面的 b 与 c 必须一起保留在输出里，不能被整段吞掉。
+  expect(sanitizeRichText('a<script>x</style>b</script>c')).toBe('abc');
+});
+
+it('孤立闭合标签被丢弃', () => {
     expect(sanitizeRichText('</strong>')).toBe('');
     expect(sanitizeRichText('a</p>b')).toBe('ab');
   });
