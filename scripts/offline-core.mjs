@@ -101,6 +101,32 @@ const parseAttributes = (raw) => {
   return attrs;
 };
 
+// 危险块移除：按标签深度扫描整段删除，同类嵌套时内层与外层一并清除，
+// 且不影响危险块之外的相邻文本。
+function removeDangerousBlocks(html) {
+  const tokenPattern = /<\/?([a-zA-Z][a-zA-Z0-9]*)[^>]*>/g;
+  let out = '';
+  let last = 0;
+  let match;
+  const stack = [];
+  while ((match = tokenPattern.exec(html)) !== null) {
+    const tag = match[1].toLowerCase();
+    if (!DANGEROUS_BLOCKS.includes(tag)) continue;
+    if (stack.length === 0) out += html.slice(last, match.index);
+    const isClose = match[0].startsWith('</');
+    const selfClosing = match[0].endsWith('/>');
+    if (isClose) {
+      const idx = stack.lastIndexOf(tag);
+      if (idx !== -1) stack.length = idx;
+    } else if (!selfClosing) {
+      stack.push(tag);
+    }
+    last = tokenPattern.lastIndex;
+  }
+  if (stack.length === 0) out += html.slice(last);
+  return out;
+}
+
 export function sanitizeRichText(html) {
   if (typeof html !== 'string' || !html) return '';
   const unclosed = DANGEROUS_BLOCKS.find((tag) => {
@@ -110,13 +136,7 @@ export function sanitizeRichText(html) {
   });
   if (unclosed) return escapeText(html);
 
-  let source = html;
-  for (const tag of DANGEROUS_BLOCKS) {
-    const block = new RegExp(`<${tag}\\b[\\s\\S]*?</${tag}\\s*>`, 'gi');
-    source = source.replace(block, '');
-    const selfClose = new RegExp(`<${tag}\\b[^>]*/?>`, 'gi');
-    source = source.replace(selfClose, '');
-  }
+  const source = removeDangerousBlocks(html);
 
   const output = [];
   // 开标签栈：白名单容器标签必须成对，未闭合的在末尾补齐，孤立闭合标签丢弃。
