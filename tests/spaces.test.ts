@@ -48,12 +48,7 @@ describe('capacityBuckets（区间相交语义）', () => {
 });
 
 describe('filterSpaces / matchesFilters', () => {
-  it('容量正好 100 的空间同时归入 31-100 与 100+ 两档', () => {
-  // 100+ 是闭区间下界，容量上限正好 100 的空间不落在两档之间的缝隙里。
-  expect(capacityBuckets(100, 100)).toEqual(['31-100', '100+']);
-});
-
-it('类型筛选保留该类型空间', () => {
+  it('类型筛选保留该类型空间', () => {
     const items = filterSpaces(SPACES, { types: ['meeting'] });
     expect(items.length).toBeGreaterThan(0);
     expect(items.every((s) => s.type === 'meeting')).toBe(true);

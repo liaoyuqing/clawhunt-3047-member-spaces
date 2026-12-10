@@ -195,12 +195,12 @@ export function getSpaceDetail(slug: string): SpaceDetail | undefined {
   return DETAILS.find((d) => d.slug === slug);
 }
 
-// 容纳人数档位区间：1-10 = [1,10]、11-30 = [11,30]、31-100 = [31,100]、100+ = [100,+∞)。
+// 容纳人数档位区间：1-10 = [1,10]、11-30 = [11,30]、31-100 = [31,100]、100+ = [101,+∞)，四档互不重叠且并集覆盖全部容量。
 const CAPACITY_RANGES: { value: CapacityFilter; lo: number; hi: number }[] = [
   { value: '1-10', lo: 1, hi: 10 },
   { value: '11-30', lo: 11, hi: 30 },
   { value: '31-100', lo: 31, hi: 100 },
-  { value: '100+', lo: 100, hi: Number.POSITIVE_INFINITY },
+  { value: '100+', lo: 101, hi: Number.POSITIVE_INFINITY },
 ];
 
 // 空间可容纳区间与档位区间有交集即归入该档，跨档空间（如 10-20 人）会同时命中多个档位。
